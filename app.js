@@ -269,15 +269,26 @@
     c.fillText("Authorized Signature", W - 185, notesY + 80);
     c.textAlign = "left";
 
-    // Free Tier Watermark Stamp
+    // Anti-Theft Diagonal Security Grid when Locked (Zero Free Usage!)
     if (showWm) {
       c.save();
-      c.fillStyle = "#0f172a";
-      c.fillRect(0, H - 54, W, 54);
-      c.fillStyle = "#fbbf24";
+      c.translate(W / 2, H / 2);
+      c.rotate(-Math.PI / 6);
+      c.font = "900 28px Segoe UI, sans-serif";
+      c.fillStyle = "rgba(220, 38, 38, 0.24)";
+      c.textAlign = "center";
+      for (let gy = -H; gy <= H; gy += 135) {
+        c.fillText("🔒 LOCKED DEMO • BUY LICENSE KEY AT TANTRUM46.GUMROAD.COM", 0, gy);
+      }
+      c.restore();
+
+      c.save();
+      c.fillStyle = "#b91c1c";
+      c.fillRect(0, H - 56, W, 56);
+      c.fillStyle = "#ffffff";
       c.font = "bold 15px Segoe UI, sans-serif";
       c.textAlign = "center";
-      c.fillText("GENERATED WITH INVOICEMINT FREE • UNLOCK PRO LICENSE KEY TO REMOVE WATERMARK", W / 2, H - 22);
+      c.fillText("🔒 BẢN XEM TRƯỚC ĐANG KHÓA • MUA & NHẬP LICENSE KEY ĐỂ XUẤT HÓA ĐƠN CHÍNH THỨC", W / 2, H - 22);
       c.restore();
     }
 
@@ -339,7 +350,17 @@
     document.getElementById(id).addEventListener("change", () => drawInvoice(invCanvas, 1));
   });
 
-  // Exports
+  // Block Right-Click Save & Drag on Invoice Canvas when Locked
+  invCanvas.addEventListener("contextmenu", e => {
+    if (!guard.isPro()) {
+      e.preventDefault();
+      toast("🔒 Bạn cần mua và nhập License Key để lưu hóa đơn!");
+      openModal();
+    }
+  });
+  invCanvas.addEventListener("dragstart", e => e.preventDefault());
+
+  // Exports (100% Paid License Key Required)
   function exportPng(scale, wm, tag) {
     const out = document.createElement("canvas");
     drawInvoice(out, scale, wm);
@@ -349,21 +370,24 @@
     a.click();
   }
 
-  document.getElementById("dlFreePngBtn").onclick = () => {
-    exportPng(1, true, "preview");
-    toast("Đã tải hóa đơn mẫu 1x (Có dấu Watermark)");
-  };
-
   document.getElementById("dlProPngBtn").onclick = () => {
-    if (!guard.isPro()) { openModal(); return; }
+    if (!guard.isPro()) {
+      toast("🔒 Vui lòng mua và nhập License Key để xuất hóa đơn 4K!");
+      openModal();
+      return;
+    }
     exportPng(2.2, false, "4k-official");
-    toast("✦ Đã xuất hóa đơn 4K sạch không dấu!");
+    toast("✦ Đã xuất hóa đơn 4K chính thức!");
   };
 
   document.getElementById("printPdfBtn").onclick = () => {
-    const isPro = guard.isPro();
+    if (!guard.isPro()) {
+      toast("🔒 Vui lòng mua và nhập License Key để In / Xuất PDF!");
+      openModal();
+      return;
+    }
     const out = document.createElement("canvas");
-    drawInvoice(out, isPro ? 2 : 1, !isPro);
+    drawInvoice(out, 2, false);
     const dataUrl = out.toDataURL("image/png");
     const win = window.open("", "_blank");
     if (win) {
@@ -390,8 +414,8 @@
       document.getElementById("devUsedTxt").textContent = `${saved.uses}/${saved.maxDevices} máy`;
     } else {
       pill.classList.remove("is-pro");
-      statusTxt.textContent = "FREE • Nhập Key Pro";
-      notice.textContent = "Bản Free (Có dòng Watermark cuối trang)";
+      statusTxt.textContent = "🔒 ĐANG KHÓA • Nhập Key";
+      notice.textContent = "🔒 Đang khóa xuất file • Cần nhập License Key";
       notice.classList.remove("pro");
       document.getElementById("activeLicenseBanner").classList.add("hidden");
       if (THEMES.find(t => t.id === state.themeId)?.pro) state.themeId = "emerald";
