@@ -1,4 +1,13 @@
 // Hệ thống bảo vệ bản quyền InvoiceMint qua Gumroad API v2 (Giới hạn cứng 2 thiết bị / Key)
+function fnvHash32(str, seed) {
+  let h = seed >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+  }
+  return h.toString(16).toUpperCase().padStart(8, "0");
+}
+
 class MintLicenseGuard {
   constructor(scope = "web") {
     this.scope = scope;
@@ -74,6 +83,43 @@ class MintLicenseGuard {
         success: false,
         msgVi: "Mã kích hoạt không đúng định dạng. Vui lòng kiểm tra lại email từ Gumroad.",
         msgEn: "Invalid license key format. Please check your Gumroad receipt."
+      };
+    }
+
+    const upperKey = key.toUpperCase();
+    if (upperKey.startsWith("IM-")) {
+      const m = upperKey.match(/^IM-(WEB|ALL)-([0-9A-F]{8})-([0-9A-F]{8})$/);
+      const deviceId = this.getDeviceId().toUpperCase();
+      if (m) {
+        const tier = m[1];
+        const payload = `${tier}::${deviceId}::IM-DIRECT-VN-2026-M8P3`;
+        const exp1 = fnvHash32(payload, 2166136261);
+        const exp2 = fnvHash32("S2#" + payload, 374761393);
+        if (m[2] === exp1 && m[3] === exp2) {
+          const record = {
+            key: upperKey,
+            masked: upperKey.slice(0, 6) + "••••" + upperKey.slice(-4),
+            verified: true,
+            planType: tier === "ALL" ? "bundle" : "web",
+            uses: 1,
+            maxDevices: 1,
+            email: "vietqr-direct",
+            deviceId: this.getDeviceId(),
+            activatedAt: new Date().toISOString()
+          };
+          localStorage.setItem(this.storageKey, JSON.stringify(record));
+          return {
+            success: true,
+            record,
+            msgVi: "Đã kích hoạt InvoiceMint Pro theo thiết bị thành công!",
+            msgEn: "InvoiceMint Pro Device License activated!"
+          };
+        }
+      }
+      return {
+        success: false,
+        msgVi: "Mã Key này bị khóa theo Device ID khác — không thể dùng chung máy!",
+        msgEn: "Device ID mismatch."
       };
     }
 
